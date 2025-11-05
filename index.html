@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1a1a2e">
+    <title>Simon Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        .game-container {
+            max-width: 500px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: #fff;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+        }
+
+        .score-display {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 20px;
+        }
+
+        .score-item {
+            text-align: center;
+        }
+
+        .score-label {
+            color: #a8a8a8;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .score-value {
+            color: #fff;
+            font-size: 2rem;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .game-board {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1;
+            max-width: 400px;
+            margin: 0 auto 30px;
+        }
+
+        .center-circle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 35%;
+            height: 35%;
+            background: #0f3460;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .center-text {
+            color: #fff;
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .game-buttons {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        .game-button {
+            position: absolute;
+            width: 48%;
+            height: 48%;
+            border: 4px solid #0f3460;
+            cursor: pointer;
+            transition: all 0.1s ease;
+        }
+
+        .game-button:active {
+            transform: scale(0.95);
+        }
+
+        .game-button.disabled {
+            pointer-events: none;
+            opacity: 0.6;
+        }
+
+        .game-button.active {
+            filter: brightness(1.8);
+            transform: scale(1.05);
+        }
+
+        #green {
+            top: 0;
+            left: 0;
+            background: #2ecc71;
+            border-radius: 100% 0 0 0;
+        }
+
+        #red {
+            top: 0;
+            right: 0;
+            background: #e74c3c;
+            border-radius: 0 100% 0 0;
+        }
+
+        #yellow {
+            bottom: 0;
+            left: 0;
+            background: #f1c40f;
+            border-radius: 0 0 0 100%;
+        }
+
+        #blue {
+            bottom: 0;
+            right: 0;
+            background: #3498db;
+            border-radius: 0 0 100% 0;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .button {
+            background: #e94560;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1rem;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(233, 69, 96, 0.4);
+            min-width: 200px;
+        }
+
+        .button:hover {
+            background: #d63651;
+            transform: translateY(-2px);
+            box-shadow: 0 7px 20px rgba(233, 69, 96, 0.5);
+        }
+
+        .button:active {
+            transform: translateY(0);
+        }
+
+        .button:disabled {
+            background: #555;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .difficulty-selector {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .difficulty-btn {
+            background: #0f3460;
+            color: #fff;
+            border: 2px solid #16213e;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .difficulty-btn.active {
+            background: #e94560;
+            border-color: #e94560;
+        }
+
+        .message {
+            text-align: center;
+            color: #fff;
+            font-size: 1rem;
+            min-height: 24px;
+            margin-top: 15px;
+        }
+
+        .game-over {
+            color: #e74c3c;
+            font-weight: bold;
+            animation: pulse 1s ease-in-out;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 2rem;
+            }
+
+            .score-value {
+                font-size: 1.5rem;
+            }
+
+            .center-text {
+                font-size: 1rem;
+            }
+
+            .button {
+                padding: 12px 30px;
+                font-size: 1rem;
+                min-width: 160px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1>SIMON</h1>
+            <div class="score-display">
+                <div class="score-item">
+                    <div class="score-label">Round</div>
+                    <div class="score-value" id="round">0</div>
+                </div>
+                <div class="score-item">
+                    <div class="score-label">Best</div>
+                    <div class="score-value" id="best">0</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="game-board">
+            <div class="center-circle">
+                <div class="center-text" id="status">Press Start</div>
+            </div>
+            <div class="game-buttons">
+                <div class="game-button disabled" id="green" data-color="green" data-sound="329.63"></div>
+                <div class="game-button disabled" id="red" data-color="red" data-sound="261.63"></div>
+                <div class="game-button disabled" id="yellow" data-color="yellow" data-sound="220.00"></div>
+                <div class="game-button disabled" id="blue" data-color="blue" data-sound="164.81"></div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="button" id="startBtn">Start Game</button>
+            <div class="difficulty-selector">
+                <button class="difficulty-btn active" data-speed="1000">Easy</button>
+                <button class="difficulty-btn" data-speed="700">Medium</button>
+                <button class="difficulty-btn" data-speed="400">Hard</button>
+            </div>
+            <div class="message" id="message"></div>
+        </div>
+    </div>
+
+    <script>
+        class SimonGame {
+            constructor() {
+                this.sequence = [];
+                this.playerSequence = [];
+                this.round = 0;
+                this.isPlaying = false;
+                this.isPlayerTurn = false;
+                this.speed = 1000;
+                this.bestScore = localStorage.getItem('simonBest') || 0;
+
+                this.colors = ['green', 'red', 'yellow', 'blue'];
+                this.buttons = {};
+                this.audioContext = null;
+
+                this.init();
+            }
+
+            init() {
+                this.colors.forEach(color => {
+                    this.buttons[color] = document.getElementById(color);
+                    this.buttons[color].addEventListener('click', () => this.handlePlayerInput(color));
+                });
+
+                document.getElementById('startBtn').addEventListener('click', () => this.start());
+
+                document.querySelectorAll('.difficulty-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => this.setDifficulty(e.target));
+                });
+
+                this.updateDisplay();
+
+                // Initialize Web Audio API on first user interaction
+                document.addEventListener('click', () => {
+                    if (!this.audioContext) {
+                        this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    }
+                }, { once: true });
+            }
+
+            setDifficulty(btn) {
+                if (this.isPlaying) return;
+
+                document.querySelectorAll('.difficulty-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                this.speed = parseInt(btn.dataset.speed);
+            }
+
+            playSound(frequency) {
+                if (!this.audioContext) return;
+
+                const oscillator = this.audioContext.createOscillator();
+                const gainNode = this.audioContext.createGain();
+
+                oscillator.connect(gainNode);
+                gainNode.connect(this.audioContext.destination);
+
+                oscillator.frequency.value = frequency;
+                oscillator.type = 'sine';
+
+                gainNode.gain.setValueAtTime(0.3, this.audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + 0.3);
+
+                oscillator.start(this.audioContext.currentTime);
+                oscillator.stop(this.audioContext.currentTime + 0.3);
+            }
+
+            async start() {
+                this.sequence = [];
+                this.playerSequence = [];
+                this.round = 0;
+                this.isPlaying = true;
+
+                document.getElementById('startBtn').disabled = true;
+                document.getElementById('message').textContent = '';
+
+                this.nextRound();
+            }
+
+            async nextRound() {
+                this.round++;
+                this.playerSequence = [];
+                this.isPlayerTurn = false;
+
+                const randomColor = this.colors[Math.floor(Math.random() * this.colors.length)];
+                this.sequence.push(randomColor);
+
+                this.updateDisplay();
+                document.getElementById('status').textContent = 'Watch';
+
+                this.disableButtons();
+
+                await this.playSequence();
+
+                this.isPlayerTurn = true;
+                document.getElementById('status').textContent = 'Your Turn';
+                this.enableButtons();
+            }
+
+            async playSequence() {
+                for (let i = 0; i < this.sequence.length; i++) {
+                    await this.wait(this.speed * 0.5);
+                    await this.flashButton(this.sequence[i]);
+                }
+            }
+
+            async flashButton(color) {
+                const button = this.buttons[color];
+                const frequency = parseFloat(button.dataset.sound);
+
+                button.classList.add('active');
+                this.playSound(frequency);
+
+                await this.wait(this.speed * 0.4);
+
+                button.classList.remove('active');
+            }
+
+            async handlePlayerInput(color) {
+                if (!this.isPlayerTurn || !this.isPlaying) return;
+
+                this.playerSequence.push(color);
+
+                const button = this.buttons[color];
+                const frequency = parseFloat(button.dataset.sound);
+                this.playSound(frequency);
+
+                button.classList.add('active');
+                setTimeout(() => button.classList.remove('active'), 200);
+
+                const currentIndex = this.playerSequence.length - 1;
+
+                if (this.playerSequence[currentIndex] !== this.sequence[currentIndex]) {
+                    this.gameOver();
+                    return;
+                }
+
+                if (this.playerSequence.length === this.sequence.length) {
+                    this.isPlayerTurn = false;
+                    this.disableButtons();
+                    document.getElementById('message').textContent = '✓ Correct!';
+                    await this.wait(1000);
+                    document.getElementById('message').textContent = '';
+                    this.nextRound();
+                }
+            }
+
+            gameOver() {
+                this.isPlaying = false;
+                this.isPlayerTurn = false;
+
+                document.getElementById('status').textContent = 'Game Over';
+                document.getElementById('message').innerHTML = '<span class="game-over">Wrong! Final Score: ' + (this.round - 1) + '</span>';
+
+                if (this.round - 1 > this.bestScore) {
+                    this.bestScore = this.round - 1;
+                    localStorage.setItem('simonBest', this.bestScore);
+                    setTimeout(() => {
+                        document.getElementById('message').innerHTML += '<br>🎉 New Best Score!';
+                    }, 500);
+                }
+
+                this.disableButtons();
+                document.getElementById('startBtn').disabled = false;
+                this.updateDisplay();
+            }
+
+            disableButtons() {
+                this.colors.forEach(color => {
+                    this.buttons[color].classList.add('disabled');
+                });
+            }
+
+            enableButtons() {
+                this.colors.forEach(color => {
+                    this.buttons[color].classList.remove('disabled');
+                });
+            }
+
+            updateDisplay() {
+                document.getElementById('round').textContent = this.round;
+                document.getElementById('best').textContent = this.bestScore;
+            }
+
+            wait(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+        }
+
+        // Initialize game when page loads
+        window.addEventListener('DOMContentLoaded', () => {
+            new SimonGame();
+        });
+    </script>
+</body>
+</html>
